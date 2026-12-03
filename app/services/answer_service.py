@@ -8,13 +8,23 @@ Get a free key at https://console.groq.com
 import os
 
 
+# Groq retires models from time to time. Change the model in Render's
+# Environment tab (GROQ_MODEL) without touching the code.
+DEFAULT_MODEL = "openai/gpt-oss-120b"
+
+
+def _section_label(sec: str) -> str:
+    sec = str(sec).strip()
+    return sec if sec.lower().startswith(("section", "article")) else f"Section {sec}"
+
+
 def _build_context(sections: list) -> str:
     parts = []
     for i, s in enumerate(sections[:5], 1):
         law = s.get("law", "")
         sec = s.get("section", "")
         content = s.get("content", "")[:800]
-        parts.append(f"[{i}] {law} — Section {sec}:\n{content}")
+        parts.append(f"[{i}] {law} — {_section_label(sec)}:\n{content}")
     return "\n\n".join(parts)
 
 
@@ -27,7 +37,7 @@ def _fallback_answer(question: str, sections: list) -> str:
         )
     best = sections[0]
     lines = [
-        f"📋 **{best['law']} — Section {best['section']}**\n",
+        f"📋 **{best['law']} — {_section_label(best['section'])}**\n",
         best["content"][:600],
         "",
         "---",
@@ -35,7 +45,6 @@ def _fallback_answer(question: str, sections: list) -> str:
     ]
     if len(sections) > 1:
         lines.append(f"\n🔍 {len(sections) - 1} additional source(s) retrieved — see Sources below.")
-    lines.append("\n⚠️ *Set GROQ_API_KEY in .env to enable AI-generated explanations.*")
     return "\n".join(lines)
 
 
@@ -50,7 +59,7 @@ def generate_answer(question: str, sections: list) -> str:
     api_key = os.environ.get("GROQ_API_KEY", "").strip()
     if not api_key:
         print("[AnswerService] GROQ_API_KEY not set")
-        return _fallback_answer(question, sections)
+        return _fallback_answer(question, sections) + "\n\n⚠️ *AI explanations are off (GROQ_API_KEY not set).*"
 
     try:
         from groq import Groq
@@ -59,7 +68,7 @@ def generate_answer(question: str, sections: list) -> str:
         context = _build_context(sections)
 
         response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model=os.environ.get("GROQ_MODEL", DEFAULT_MODEL),
             messages=[
                 {
                     "role": "system",
@@ -83,8 +92,9 @@ def generate_answer(question: str, sections: list) -> str:
                     ),
                 },
             ],
-            max_tokens=1024,
+            max_tokens=2048,
             temperature=0.3,
+            reasoning_effort="low",  # gpt-oss is a reasoning model; keep it fast
         )
         return response.choices[0].message.content
 
@@ -92,4 +102,4 @@ def generate_answer(question: str, sections: list) -> str:
         return _fallback_answer(question, sections) + "\n\n*(Install: `pip install groq`)*"
     except Exception as e:
         print(f"[AnswerService] Groq error: {e}")
-        return _fallback_answer(question, sections)
+        return _fallback_answer(question, sections) + "\n\n⚠️ *AI explanation unavailable right now — showing the raw provision.*"
