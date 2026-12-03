@@ -1,0 +1,26 @@
+# Virtual environment
+venv/
+
+# Environment variables (contains your API keys!)
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Database files
+*.db
+*.sqlite
+
+# Logs
+*.log
+
+# Installers / binaries
+*.deb
+
+# OS files
+.DS_Store
+Thumbs.db

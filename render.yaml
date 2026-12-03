@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: nyaya
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false   # Neon connection string — you'll paste it in the Render dashboard
+      - key: MONGO_URI
+        sync: false   # MongoDB Atlas connection string
+      - key: GROQ_API_KEY
+        sync: false
+      - key: MONGO_DB
+        value: law_chat
